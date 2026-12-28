@@ -1,0 +1,31 @@
+屏幕实时翻译器 / Screen Translator
+
+Windows   完整解压后双击 ScreenTranslator.exe。请保留同目录的文件夹。
+macOS     打开 ScreenTranslator.app。在系统设置中允许屏幕录制，再重新打开。
+Linux     进入解压后的目录，运行 ./ScreenTranslator。需要启用桌面合成的 X11 会话。
+
+点黄色双箭头切换中英翻译方向。右上角切换界面语言。
+「当前窗口」跟随你点开的窗口。「全部屏幕」可以选择显示器。
+「鼠标聚焦」只翻译鼠标停留位置附近的文字。看长文时可选「阅读」。
+
+Ctrl + Alt + F8   开始、暂停或继续
+Ctrl + Alt + D    打开看板
+点击底部快捷键可以修改。Esc 取消，退格键恢复默认。Mac 上 Alt 对应 Option。
+
+游戏建议使用无边框窗口。画面和译文只在本机处理。
+退出请点看板右上角的 ×。
+
+Windows   Extract the full folder and open ScreenTranslator.exe.
+macOS     Open ScreenTranslator.app, allow Screen Recording and reopen it.
+Linux     Run ./ScreenTranslator on a composited X11 desktop.
+
+Use the yellow arrows to swap languages. The top button changes the panel language.
+Window follows the active window. Screen covers the selected displays.
+Hover translates text near the pointer. For scrolling pages, use Reading.
+
+Ctrl + Alt + F8   Start, pause or resume
+Ctrl + Alt + D    Open the panel
+Click a shortcut to change it. Esc cancels. Backspace resets. On Mac use Option for Alt.
+
+For games, try borderless windowed mode. Processing stays on your computer.
+Close the panel to quit.

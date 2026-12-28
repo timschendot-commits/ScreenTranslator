@@ -1,0 +1,15 @@
+English and Chinese text detection and recognition
+
+PP-OCRv6_det_tiny.onnx
+PP-OCRv6_rec_tiny.onnx (includes character metadata)
+
+Original weights by Baidu and/or the applicable PaddleOCR rights holders.
+PaddleOCR copyright (c) 2016 PaddlePaddle Authors. All Rights Reserved.
+ONNX conversions distributed by the RapidOCR project. Files unchanged.
+Licensed under Apache License 2.0, see LICENSE in this directory.
+
+https://github.com/PaddlePaddle/PaddleOCR
+https://github.com/RapidAI/RapidOCR/blob/main/python/MODEL_LICENSES.md
+https://github.com/RapidAI/RapidOCR/blob/main/python/rapidocr/default_models.yaml
+https://www.modelscope.cn/models/RapidAI/RapidOCR/files?Revision=v3.10.0
+The exact URLs and SHA-256 checksums are recorded in tools/fetch_ocr.py.

@@ -1,0 +1,18 @@
+OPUS-MT English ↔ Chinese, packaged by Argos Open Technologies (1.9)
+Authors: Jörg Tiedemann and Santhosh Thottingal
+OPUS-MT — Building open translation services for the World (EAMT 2020).
+
+Project https://github.com/Helsinki-NLP/Opus-MT
+License https://creativecommons.org/licenses/by/4.0/
+
+English to Chinese https://argos-net.com/v1/translate-en_zh-1_9.argosmodel
+Chinese to English https://argos-net.com/v1/translate-zh_en-1_9.argosmodel
+Index https://github.com/argosopentech/argospm-index/blob/main/index.json
+Provenance https://community.libretranslate.com/t/model-licenses-for-argos-translate/2442
+
+The Argos packaging is available under CC0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Argos converted the OPUS-MT models for CTranslate2. This distribution
+includes the model files, vocabulary, tokenizers, metadata and README
+from each package unchanged. The optional Stanza files are omitted.

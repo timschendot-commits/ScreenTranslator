@@ -1,0 +1,76 @@
+name: Build desktop packages
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which platform to build
+        type: choice
+        options: [all, linux, macos]
+        default: all
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: Linux-x64,   runner: ubuntu-22.04,    target: linux }
+          - { label: macOS-arm64, runner: macos-15,        target: macos }
+          - { label: macOS-x64,   runner: macos-15-intel,  target: macos }
+    steps:
+      - name: Get source
+        if: inputs.target == 'all' || inputs.target == matrix.target
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Python 3.12
+        if: inputs.target == 'all' || inputs.target == matrix.target
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: X11 and Qt dependencies
+        if: runner.os == 'Linux' && inputs.target != 'macos'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xcompmgr openbox \
+            libgl1 libegl1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libx11-xcb1 \
+            libxcb-keysyms1 libxcb-render-util0 libxcb-icccm4 libxcb-image0 libxcb-shape0 \
+            libxcb-randr0 libxcb-xinerama0 libxcb-xkb1 fonts-dejavu-core fonts-noto-cjk
+      - name: Install dependencies and verify both offline models
+        if: inputs.target == 'all' || inputs.target == matrix.target
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.11
+          python tools/fetch_ocr.py
+          python tools/fetch_translation.py
+      - name: OCR, translations and overlay regression tests
+        if: inputs.target == 'all' || inputs.target == matrix.target
+        env:
+          QT_QPA_PLATFORM: offscreen
+          KMP_BLOCKTIME: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -m unittest tests.test_bilingual tests.test_focus_mode tests.test_options tests.test_session tests.test_stability tests.test_translation
+      - name: Check X11 capture, exclusion and shortcuts
+        if: runner.os == 'Linux' && inputs.target != 'macos'
+        run: |
+          ST_XVFB_TEST=1 xvfb-run -a -s "-screen 0 1280x800x24 +extension Composite +extension DAMAGE" \
+            sh -ec 'openbox >/dev/null 2>&1 & sleep 1; xcompmgr -n & sleep 1; python -m tools.check_x11'
+      - name: Build and run the packaged binary
+        if: inputs.target == 'all' || inputs.target == matrix.target
+        run: python tools/native_build.py
+      - name: Save the tested package
+        if: inputs.target == 'all' || inputs.target == matrix.target
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ScreenTranslator-${{ matrix.label }}
+          path: |
+            dist/ScreenTranslator-*.zip
+            dist/ScreenTranslator-*.tar.gz
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0

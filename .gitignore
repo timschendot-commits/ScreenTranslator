@@ -1,0 +1,15 @@
+.build/
+dist/
+runtime/
+**/__pycache__/
+*.py[cod]
+*.log
+*.exe
+*.zip
+*.argosmodel
+assets/translation*/
+app/libScreen.dylib
+*.tar.gz
+.venv/
+build/
+.DS_Store
