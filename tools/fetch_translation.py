@@ -1,6 +1,7 @@
 """Install both pinned Argos packages. Stanza is not used at runtime."""
 
 import hashlib
+from http.client import HTTPException
 from pathlib import Path
 import shutil
 import time
@@ -8,6 +9,11 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+ORIGINS = (
+    "https://argos-net.com/v1/",
+    "https://huggingface.co/TiberiuCristianLeon/Argostranslate/resolve/"
+    "5943ac1866209da4a4d265445285a934b31d392b/",
+)
 PACKAGES = (
     ("translate-en_zh-1_9", "translation", "433e7c4f034d87fbe2353161e05f18646d7999452f801a4e1f0378522b9850ab"),
     ("translate-zh_en-1_9", "translation-en", "62e7af5a3a48b530e47b7b3e5c78c2de79073ecd815750d2bf3ab35b4a67da2d"),
@@ -23,25 +29,36 @@ def verify(path: Path, digest: str) -> bool:
         return hashlib.file_digest(stream, "sha256").hexdigest() == digest
 
 
+def download(archive: Path, digest: str) -> None:
+    """Verify either copy against the original Argos hash before unpacking."""
+    temp = archive.with_suffix(".part")
+    try:
+        for attempt in range(2):
+            for base in ORIGINS:
+                try:
+                    with urllib.request.urlopen(base + archive.name, timeout=90) as src, temp.open("wb") as dst:
+                        while chunk := src.read(1024 * 1024):
+                            if dst.tell() + len(chunk) > 80 * 1024 * 1024:
+                                raise OSError("Unexpected file size")
+                            dst.write(chunk)
+                    if verify(temp, digest):
+                        temp.replace(archive)
+                        return
+                    print(f"Unexpected SHA-256 from {base}")
+                except (OSError, HTTPException) as exc:
+                    print(f"Cannot download from {base} ({type(exc).__name__})")
+            if not attempt:
+                time.sleep(2)
+        raise OSError(f"No verified copy of {archive.name} available")
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def install(package_name: str, directory: str, digest: str) -> None:
     archive = ROOT / ".build" / "translation" / f"{package_name}.argosmodel"
-    url = f"https://argos-net.com/v1/{archive.name}"
     archive.parent.mkdir(parents=True, exist_ok=True)
     if not verify(archive, digest):
-        temp = archive.with_suffix(".part")
-        for attempt in range(3):
-            try:
-                with urllib.request.urlopen(url, timeout=90) as response, temp.open("wb") as target:
-                    shutil.copyfileobj(response, target)
-                if verify(temp,digest):
-                    break
-            except OSError:
-                if attempt==2:
-                    raise
-            time.sleep(2**attempt)
-        if not verify(temp, digest):
-            raise ValueError(f"Unexpected SHA-256 digest for {url}")
-        temp.replace(archive)
+        download(archive, digest)
 
     with zipfile.ZipFile(archive) as package:
         for name in FILES:

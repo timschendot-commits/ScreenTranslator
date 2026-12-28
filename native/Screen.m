@@ -97,7 +97,7 @@ int st_windows(STWindow *out, int capacity, uint32_t *active) {
     SCStream *stream=self.stream;
     self.stream=nil;
     [stream stopCaptureWithCompletionHandler:^(NSError *error){}];
-    [stream removeStreamOutput:self type:SCStreamOutputTypeScreen error:nil];
+    [stream removeStreamOutput:self type:SCStreamOutputTypeScreen error:NULL];
 }
 - (void)dealloc {
     if (latest) CVPixelBufferRelease(latest);

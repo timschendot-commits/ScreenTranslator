@@ -1,6 +1,6 @@
 # Build from source
 
-Use 64-bit Python 3.12 from the project root. A virtual environment is recommended. The OCR weights and font are included. The two translation packages are downloaded once and checked against pinned SHA-256 hashes.
+Use 64-bit Python 3.12 from the project root. A virtual environment is recommended. The OCR weights and font are included. The two translation packages are downloaded once from Argos or a [mirror](https://huggingface.co/TiberiuCristianLeon/Argostranslate/tree/5943ac1866209da4a4d265445285a934b31d392b). Both sources must match the same pinned SHA-256 hashes.
 
 ```sh
 python -m pip install -r requirements.txt

@@ -114,7 +114,9 @@ class PipelineTests(unittest.TestCase):
 
     def test_direction_switch_invalidates_pending_results(self):
         live=Live()
-        live.translator=Translator(busy=True)
+        live.engines={False:Translator(defer=True),True:ReverseTranslator(defer=True)}
+        live.translator=live.engines[False]
+        live.budget.busy=True
         live.worker.start()
         seen=[]
         ready=Event()

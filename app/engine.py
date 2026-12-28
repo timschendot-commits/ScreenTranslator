@@ -255,6 +255,12 @@ class Live(QObject):
                 finally:
                     if capture:
                         capture.close()
+                    capture=None
+                # If the foreground changed, let the Qt timer replace this
+                # session before opening another backend for the same window.
+                with self.lock:
+                    if self.session==epoch and self.rect is not None:
+                        self.lock.wait_for(lambda:self.closed or self.session!=epoch,.055)
 
     def _watch(self,epoch,rect,focus,reading,capture,ocr,pages,displays=(),reverse=False,near=None):
         from .capture import active_handle, mask_overlaps, occluders, visible_layers
