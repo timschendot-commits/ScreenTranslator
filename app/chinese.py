@@ -8,8 +8,8 @@ from .language import TERMS, CONTACT
 HAN = re.compile(r"[\u3400-\u9fff]")
 _END = re.compile(r"[。？！!?]+$")
 _TRADITIONAL = str.maketrans(
-    "開關遊戲繼續讀檔儲設選項畫質聲樂顯語輸鍵盤滑標體確認離棄刪選擇單傳戰鬥擊裝備圖發現個還點級獲領獎勵時鐘間剩幣錢數據購買賣風動務進產製顏對話網頁載還區簡變換歡歡請鎖創書達標題龍臨險難敵滿藥劑歸與為馬從無這萬體開啟幫體",
-    "开关游戏继续读档储设选项画质声乐显语输键盘滑标体确认离弃删选择单传战斗击装备图发现个还点级获领奖励时钟间剩币钱数据购买卖风动务进产制颜对话网页载还区简变换欢欢请锁创书达标题龙临险难敌满药剂归与为马从无这万体开启帮体"
+    "開關遊戲繼續讀檔儲設選項畫質聲樂顯語輸鍵盤滑標體確認離棄刪選擇單傳戰鬥擊裝備圖發現個還點級獲領獎勵時鐘間剩幣錢數據購買賣風動務進產製顏對話網頁載還區簡變換歡歡請鎖創書達標題龍臨險難敵滿藥劑歸與為馬從無這萬體開啟幫體寶餘躍長衝潛鑰費預會盡貨檢敗",
+    "开关游戏继续读档储设选项画质声乐显语输键盘滑标体确认离弃删选择单传战斗击装备图发现个还点级获领奖励时钟间剩币钱数据购买卖风动务进产制颜对话网页载还区简变换欢欢请锁创书达标题龙临险难敌满药剂归与为马从无这万体开启帮体宝余跃长冲潜钥费预会尽货检败"
 )
 
 # Prefer short menu labels and commands over a literal reverse dictionary.
@@ -54,6 +54,21 @@ _LABELS.update({
     "帮助":"Help", "回复":"Reply", "点赞":"Like", "分享":"Share", "举报":"Report", "评论":"Comments",
     "关注":"Follow", "展开":"Show more", "收起":"Show less", "加载中":"Loading", "加载中…":"Loading…",
     "谢谢":"Thank you", "你好":"Hello", "再见":"Goodbye", "小心":"Watch out", "不要":"Don't",
+    "加速":"Speed up","冲刺":"Sprint","奔跑":"Run","蹲下":"Crouch","潜行":"Sneak",
+    "蓄力":"Charge","瞄准":"Aim","装弹":"Reload","换弹":"Reload","装填":"Reload",
+    "与宝箱互动":"Interact with the chest","与宝箱交互":"Interact with the chest",
+    "与商人交谈":"Talk to the merchant","拾取物品":"Pick up the item","打开物品栏":"Open inventory",
+    "长按确认":"Hold to confirm","长按跳过":"Hold to skip","长按继续":"Hold to continue",
+    "击败敌人":"Enemies defeated","已击败敌人":"Enemies defeated","已收集":"Collected",
+    "存档成功":"Game saved","游戏已保存":"Game saved","保存成功":"Saved",
+    "存档失败":"Failed to save game","正在保存":"Saving","自动保存中":"Autosaving",
+    "背包已满":"Inventory full","你的背包已满":"Your inventory is full",
+    "不能在战斗中使用此道具":"You can't use this item in combat",
+    "战斗中无法使用此物品":"You can't use this item in combat",
+    "你还不能装备这件武器":"You can't equip this weapon yet",
+    "你想放弃更改吗":"Discard your changes","确认放弃更改吗":"Discard your changes",
+    "确认退出游戏吗":"Quit the game","确定要退出游戏吗":"Quit the game",
+    "游戏进度已保存":"Game progress saved","正在加载，请稍候…":"Loading, please wait…",
 })
 _VALUE = re.compile(r"(.{1,10}?)\s*([:：]?)\s*([+\-−]?\s*\d+(?:[.,:/-]\d+)*(?:\s*/\s*\d+)?%?)")
 _PROMPT = re.compile(r"(?:请)?(按下|按住|长按|轻按|松开|按)\s*"
@@ -61,6 +76,14 @@ _PROMPT = re.compile(r"(?:请)?(按下|按住|长按|轻按|松开|按)\s*"
                      r"\s*键?\s*(?:以|来)?(.+)")
 _KEYS = {"空格":"Space", "回车":"Enter", "鼠标左":"LMB", "鼠标右":"RMB"}
 _VERBS = {"按住":"Hold", "长按":"Hold", "松开":"Release", "轻按":"Tap"}
+_TRADE = re.compile(r"(?:确认|确定要?)?(购买|买入|出售|卖出)\s*([\d,]+)\s*(?:件|个|瓶|把|颗|枚)?"
+                    r"(物品|道具|药水|武器|宝石|钥匙)\s*[,，]\s*(获得|得到|花费|消耗)\s*"
+                    r"([\d,]+)\s*(?:枚|颗)?(金币|宝石)")
+_ITEMS = {"物品":"item","道具":"item","药水":"potion","武器":"weapon","宝石":"gem","钥匙":"key"}
+
+
+def _count(amount, noun):
+    return amount+" "+noun+("" if amount=="1" else "s")
 
 
 @lru_cache(maxsize=4096)
@@ -80,11 +103,17 @@ def clean_chinese(value):
 @lru_cache(maxsize=4096)
 def label(value):
     s = clean_chinese(value).translate(_TRADITIONAL)
-    s=s.replace("寶箱","宝箱").replace("剩餘","剩余").replace("跳躍","跳跃").replace("檔案","文件")
+    s=s.replace("档案","文件")
     stem = _END.sub("",s)
     suffix = s[len(stem):].translate(str.maketrans("。？！",".?!"))
     if stem in _LABELS:
         return _LABELS[stem]+suffix
+    if m := _TRADE.fullmatch(stem):
+        purchase=m[1] in ("购买","买入")
+        if purchase==(m[4] in ("花费","消耗")):
+            items=_count(m[2],_ITEMS[m[3]])
+            price=_count(m[5],"gold coin" if m[6]=="金币" else "gem")
+            return ("Buy " if purchase else "Sell ")+items+" for "+price+suffix
     if m := _VALUE.fullmatch(stem):
         if m[1] in _LABELS:
             return _LABELS[m[1]]+(": " if m[2] else " ")+m[3].strip()+suffix

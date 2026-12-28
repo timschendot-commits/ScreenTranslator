@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QButtonGroup,QComboBox,QHBoxLayout,QLabel,QVBoxLa
                                QWidget,QSizePolicy)
 
 from .capture import desktop_bounds
-from .controls import Control, ShortcutButton, DisplayBox
+from .controls import Control, ShortcutButton, DisplayBox, BlockIcon
 from .meter import CANVAS,INK,MUTED,MINT,GOLD,Performance,Resources,font
 from .pixel_art import logo,bevel,rect
 
@@ -87,11 +87,8 @@ class Panel(QWidget):
             root.addSpacing(regular)
             self.gaps.append((root.itemAt(root.count()-1).spacerItem(),regular,small))
         head=row()
-        brand=QLabel()
-        brand.setPixmap(logo(34))
-        brand.setFixedSize(34,36)
-        head.addWidget(brand)
-        head.addSpacing(9)
+        head.addWidget(BlockIcon())
+        head.addSpacing(10)
         self.title=QLabel()
         self.title.setFont(font(24))
         head.addWidget(self.title,1)

@@ -1,11 +1,25 @@
 """Keyboard-accessible compact controls with hand-drawn UI glyphs."""
 from PySide6.QtCore import Qt,Signal,QTimer
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QPushButton,QComboBox
+from PySide6.QtWidgets import QPushButton,QComboBox,QWidget
 
 from .hotkeys import label, from_event, DEFAULTS
 from .meter import text,font,CENTER,INK,MUTED
-from .pixel_art import slab,glyph,bevel
+from .pixel_art import slab,glyph,bevel,cube
+
+
+class BlockIcon(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(33,33)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def paintEvent(self,event):
+        # Paint on the output pixel grid. QLabel can interpolate a low-DPI
+        # pixmap a second time after the window moves to a Retina display.
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform,False)
+            p.drawImage(self.rect(),cube())
 
 
 class Control(QPushButton):
@@ -105,7 +119,7 @@ class ShortcutButton(QPushButton):
         else:
             helptext=("Click to change. Use modifiers or F1–F12. Backspace resets." if self.english else
                       "点击后按新组合键或 F1–F12。退格键恢复默认。")
-        self.setToolTip(helptext)
+        self.setToolTip((self.text()+"  "+value+"\n" if value and not self.recording else "")+helptext)
         self.setAccessibleName(self.text()+" "+value)
         self.update()
 
@@ -167,11 +181,19 @@ class ShortcutButton(QPushButton):
                 return
             p.setFont(font(12,500))
             keys=label(self.spec) or ("Set shortcut" if en else "设置快捷键")
-            tw=p.fontMetrics().horizontalAdvance(keys)+16
-            sw=p.fontMetrics().horizontalAdvance(self.text())
-            left=max(0,(w-tw-sw-9)//2)
-            text(p,(left,0,sw+4,h),self.text(),12,MUTED,500)
-            x=left+sw+9
+            measure=p.fontMetrics().horizontalAdvance
+            title=self.text()
+            if measure(keys)+measure(title)+25>w:
+                keys=keys.replace("PageDown","PgDn").replace("PageUp","PgUp").replace("Insert","Ins")
+                title=(("Toggle","Panel") if en else ("启停","看板"))[self.index]
+            tw=measure(keys)+16
+            if tw+measure(title)+9>w:
+                title=""
+            sw=measure(title)+9 if title else 0
+            left=max(0,(w-tw-sw)//2)
+            if title:
+                text(p,(left,0,sw,h),title,12,MUTED,500)
+            x=left+sw
             slab(p,x,(h-24)//2,min(w-x,tw),24,"#f9e496" if self.underMouse() else "#e6e3d8",
                  "#fffef4","#95918a","#5b5b54" if not self.hasFocus() else "#49824e",1)
             text(p,(x,-1,min(w-x,tw),h),keys,12,INK,500,CENTER)

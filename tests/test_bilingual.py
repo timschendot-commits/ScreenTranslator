@@ -95,6 +95,20 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(scene.display({"打开背包":"Open inventory"})[0][4],"Open inventory")
         self.assertFalse(replace(scene,reverse=False).display({"打开背包":"Open inventory"})[0][4])
 
+    def test_controls_and_counters_in_game_context(self):
+        pairs={
+            "按住 Shift 加速。":"Hold Shift to speed up.",
+            "按 E 鍵與寶箱互動。":"Press E to interact with the chest.",
+            "長按確認":"Hold to confirm",
+            "存档成功。":"Game saved.",
+            "击败敌人：5/10":"Enemies defeated: 5/10",
+            "确认出售 3 件物品，获得 250 枚金币？":"Sell 3 items for 250 gold coins?",
+            "购买1瓶药水，花费1枚金币？":"Buy 1 potion for 1 gold coin?",
+        }
+        for source,target in pairs.items():
+            self.assertEqual(self.tr.lookup(source),target,source)
+        self.assertIsNone(label("出售2件物品，消耗3枚金币？"))
+
     def test_chinese_is_not_reduced_to_empty_keys(self):
         self.assertNotEqual(key("开门"),key("不要开门"))
         self.assertNotEqual(key("返回营地"),key("返回城堡"))
@@ -138,6 +152,58 @@ class PipelineTests(unittest.TestCase):
         finally:
             live.shutdown()
         self.assertEqual(len(seen),3)
+
+    def test_switch_during_inference_and_idle_release(self):
+        started,proceed,complete,idle=(Event() for _ in range(4))
+        calls=[]
+        class Engine:
+            def __init__(self,reverse):
+                self.reverse=reverse
+            def set_pressure(self,busy):
+                calls.append(("load",self.reverse))
+            def release_weights(self):
+                calls.append(("free",self.reverse))
+                if self.reverse:
+                    idle.set()
+            def lookup(self,text):
+                return None
+            def translate(self,strings):
+                if self.reverse:
+                    return ["Open map"]
+                started.set()
+                proceed.wait(5)
+                return ["旧结果"]
+        live=Live()
+        live.engines={v:Engine(v) for v in (False,True)}
+        live.translator=live.engines[False]
+        seen=[]
+        def record(scene,rows,finished):
+            if finished:
+                seen.append(rows[0][-1])
+                complete.set()
+        live.result.connect(record,Qt.ConnectionType.DirectConnection)
+        live.worker.start()
+        def submit(reverse,text):
+            box=(0,0,640,480)
+            epoch=live.select(box,reverse=reverse)
+            t=monotonic()
+            live._submit(epoch,box,[(10,20,100,26,text,.98)],t,t,t,faces=(Face(20),))
+        try:
+            submit(False,"Old line")
+            self.assertTrue(started.wait(3))
+            submit(True,"打开地图")
+            proceed.set()
+            self.assertTrue(complete.wait(3))
+            self.assertEqual(seen,["Open map"])
+            with live.lock:
+                live.select(None)
+                live.cool_at=monotonic()-.1
+                live.lock.notify_all()
+            self.assertTrue(idle.wait(3))
+            self.assertEqual(calls,[("load",False),("free",False),("load",True),("free",True)])
+        finally:
+            proceed.set()
+            live.shutdown()
 
 
 class ShortcutsTests(unittest.TestCase):

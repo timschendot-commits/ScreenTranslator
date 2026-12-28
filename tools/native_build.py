@@ -109,12 +109,18 @@ def main():
         run("codesign","--force","--deep","--sign","-",folder)
         run("codesign","--verify","--strict","--deep",folder)
         run(folder/"Contents/MacOS"/NAME,"--self-test",cwd=BUILD,timeout=90)
+        if os.getenv("GITHUB_ACTIONS")=="true":
+            run(folder/"Contents/MacOS"/NAME,"--check-window",cwd=BUILD,timeout=45)
+            print("Native Cocoa panel and global shortcuts OK")
         out=DIST/f"{NAME}-macOS-{arch}.zip"
         run("ditto","-c","-k","--keepParent",folder,out)
     else:
         folder=DIST/NAME
         shutil.copyfile(ROOT/"使用说明.txt",folder/"README.txt")
         run(folder/NAME,"--self-test",cwd=BUILD,timeout=90)
+        if os.getenv("GITHUB_ACTIONS")=="true":
+            run("xvfb-run","-a",folder/NAME,"--check-window",cwd=BUILD,timeout=45)
+            print("Native xcb panel and global shortcuts OK")
         out=DIST/f"{NAME}-Linux-{arch}.tar.gz"
         run("tar","-C",DIST,"-czf",out,NAME)
     with out.open("rb") as f:

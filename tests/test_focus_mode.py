@@ -109,6 +109,27 @@ class DuplicateTests(TestCase):
         self.assertEqual(layer.visible_translations(),{second})
         self.assertFalse(layer._in)
 
+    def test_same_ink_read_twice_with_a_spelling_error(self):
+        row=(85,77,162,24,"Settings",.98)
+        alternative=(88,79,159,24,"Sett1ngs",.77)
+        other=(86,110,160,24,"Settings",.99)
+        self.assertEqual(detections([row,alternative,other]),[row,other])
+        self.assertEqual(detections([alternative,row]),[row])
+
+    def test_late_neighbour_moves_the_same_source_without_an_echo(self):
+        layer=Overlay()
+        self.addCleanup(layer.close)
+        area=(0,0,800,480)
+        first=(260,72,174,26,"打开地图")
+        layer.set_lines(area,[first],(Face(19),))
+        before=next(iter(layer._placed.values()))[0][0]
+        neighbour=(*before.getRect(),"")
+        layer.set_lines(area,[first,neighbour],(Face(19),Face(19)))
+        after=next(iter(layer._placed.values()))[0][0]
+        self.assertNotEqual(before,after)
+        self.assertFalse(layer._out)
+        self.assertFalse(layer._in)
+
     def test_split_paragraph_retires_old_group_when_replacement_is_ready(self):
         tr=Stabilizer()
         doc=Reading((10,100,480,58,"Click on the key to open the door.",.99),

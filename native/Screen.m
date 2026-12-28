@@ -50,6 +50,7 @@ int st_windows(STWindow *out, int capacity, uint32_t *active) {
 @property (strong) SCStream *stream;
 @property (atomic) BOOL failed;
 @property (nonatomic) int x,y,width,height;
+- (void)acceptScreenFrame:(CMSampleBufferRef)sample;
 - (int)copyTo:(uint8_t *)dst stride:(int)stride;
 - (void)close;
 @end
@@ -58,7 +59,10 @@ int st_windows(STWindow *out, int capacity, uint32_t *active) {
 - (void)stream:(SCStream *)stream didStopWithError:(NSError *)error { self.failed=YES; }
 - (void)stream:(SCStream *)stream didOutputSampleBuffer:(CMSampleBufferRef)sample
         ofType:(SCStreamOutputType)type {
-    if (type!=SCStreamOutputTypeScreen || !CMSampleBufferIsValid(sample)) return;
+    if (type==SCStreamOutputTypeScreen) [self acceptScreenFrame:sample];
+}
+- (void)acceptScreenFrame:(CMSampleBufferRef)sample {
+    if (!CMSampleBufferIsValid(sample)) return;
     CFArrayRef array=CMSampleBufferGetSampleAttachmentsArray(sample,false);
     if (array && CFArrayGetCount(array)) {
         NSDictionary *info=(__bridge NSDictionary *)CFArrayGetValueAtIndex(array,0);

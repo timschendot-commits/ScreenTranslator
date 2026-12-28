@@ -23,9 +23,11 @@
 | 系统 | 解压后打开 |
 | --- | --- |
 | Windows 10 2004 或更新版本，x64 | ScreenTranslator.exe |
-| macOS 14 或更新版本 | Apple 芯片选 arm64，Intel 选 x64。打开 ScreenTranslator.app，允许屏幕录制后重启应用 |
+| macOS 14 或更新版本 | Apple 芯片选 arm64，Intel 选 x64。打开 ScreenTranslator.app，允许屏幕录制后重启应用。此版本未经 Apple 公证 |
 | Linux x64 | 在启用了桌面合成的 X11 会话下运行 ./ScreenTranslator。暂不支持 Wayland |
 
 游戏建议用窗口或无边框模式。独占全屏和受保护画面可能抓不到。截图不会写入文件或上传。文字太小、字体花哨或句子被挡住时，识别和翻译都可能出错。
+
+看板里的「首条」从截取画面算到第一条译文出现，「全部」算到这次识别的内容处理完。鼠标聚焦会先等指针停稳约 0.14 秒，再开始截图。
 
 [从源码运行](docs/build.md) · [第三方组件](第三方组件.md)

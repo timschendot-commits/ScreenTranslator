@@ -13,13 +13,15 @@ def report(kind,exc,trace):
 
 
 if __name__=="__main__":
-    if sys.argv[1:]==["--self-test"]:
-        os.environ["QT_QPA_PLATFORM"]="offscreen"
+    if sys.argv[1:] in (["--self-test"],["--check-window"]):
+        gui=sys.argv[1]=="--check-window"
+        if not gui:
+            os.environ["QT_QPA_PLATFORM"]="offscreen"
         os.environ["OPENBLAS_NUM_THREADS"]="1"
         os.environ["KMP_BLOCKTIME"]="1"
         try:
-            from app.verify import verify
-            verify()
+            from app.verify import verify,verify_window
+            (verify_window if gui else verify)()
         except Exception:
             import traceback
             try:

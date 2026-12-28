@@ -17,9 +17,11 @@ Use Game for menus and dialogue. Reading follows text as you scroll. A yellow po
 | Platform | What to open after extraction |
 | --- | --- |
 | Windows 10 version 2004 or later, x64 | ScreenTranslator.exe |
-| macOS 14 or later | ScreenTranslator.app. Choose arm64 for Apple silicon or x64 for Intel. Allow Screen Recording, then reopen the app. |
+| macOS 14 or later | ScreenTranslator.app. Choose arm64 for Apple silicon or x64 for Intel. Allow Screen Recording, then reopen the app. This build is not notarized. |
 | Linux x64 | Run ./ScreenTranslator on a composited X11 desktop. Wayland is not supported. |
 
 Use windowed or borderless mode for games. Exclusive fullscreen and protected content may not be visible to the app. Frames are processed in memory and never uploaded. Small, stylized or obscured text can be misread.
+
+The panel measures time from capture to the first translation and to completion of the current frame. Hover waits about 0.14 seconds for the pointer to settle before capturing.
 
 [Build from source](docs/build.md) · [Third-party notices](第三方组件.md)

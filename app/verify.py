@@ -1,6 +1,48 @@
 """A still frame, both local models and both languages. No real screen access."""
 from __future__ import annotations
 
+
+def verify_window():
+    """Check native startup and shutdown without reading the screen or writing settings."""
+    import sys
+    from .main import QApplication, Controller, dpi_aware, QTimer
+    dpi_aware()
+    app=QApplication(["ScreenTranslator"])
+    app.setQuitOnLastWindowClosed(False)
+    platform=app.platformName()
+    assert platform=={"win32":"windows","darwin":"cocoa","linux":"xcb"}[sys.platform], platform
+    c=Controller(app)
+    errors=[]
+    def check():
+        try:
+            assert c.panel.isVisible() and c.panel.button.isEnabled()
+            assert c.live.rect is None and not c.overlay.isVisible()
+            assert not c.panel.grab().isNull()
+            assert c.keys.change(0,"Ctrl+Shift+F5") or c.keys.enabled[0]
+            assert c.keys.change(1,"Ctrl+Shift+F6") or c.keys.enabled[1]
+            if platform=="cocoa":
+                from .mac import windows
+                windows()
+            c.panel.scope.button(2).click()
+            c.panel.direction.click()
+            c.panel.locale_button.click()
+            assert c.panel.hover_mode and not c.panel.running and c.live.rect is None
+        except Exception as e:
+            errors.append(e)
+        app.exit(1 if errors else 0)
+    c.live.ready.connect(lambda:QTimer.singleShot(120,check))
+    c.live.error.connect(lambda *_:app.exit(2))
+    QTimer.singleShot(25000,lambda:app.exit(3))
+    try:
+        code=app.exec()
+        if errors:
+            raise errors[0]
+        assert code==0,(platform,code)
+    finally:
+        c.panel.hide()
+        c.close()
+
+
 def verify():
     import sys
     from pathlib import Path

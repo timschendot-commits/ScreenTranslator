@@ -47,4 +47,4 @@ python -m pip install pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.11
 python tools/native_build.py
 ```
 
-The manual **Build desktop packages** job also runs a Linux display test inside Xvfb and checks the native pixel buffer path on macOS. It does not publish releases.
+The manual **Build desktop packages** job opens the packaged panel on each target and checks its shortcut registration. It also runs a Linux display test inside Xvfb and checks the native pixel buffer path on macOS. It does not publish releases.

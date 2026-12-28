@@ -62,6 +62,7 @@ _OBJECTS = {"healing potion":"瓶治疗药水","health potion":"瓶生命药水"
             "letter":"封信","egg":"枚蛋","box":"个箱子","chest":"个宝箱","bottle":"个瓶子"}
 _ITEM = "("+ "|".join(map(re.escape,_OBJECTS)) +r")(?:es|s)?"
 _COUNTED = re.compile(rf"(collect|gather|find|bring|deliver|use|craft|buy|sell)\s+(\d+)\s+{_ITEM}([.!]?)",re.I)
+_TRADE = re.compile(rf"(buy|sell)\s+([\d,]+)\s+{_ITEM}\s+for\s+([\d,]+) (gold coins?|coins?|gold|gems?)([.?!]?)",re.I)
 _NEED = re.compile(rf"you (?:still )?need (at least )?(\d+) (more )?{_ITEM}([.!]?)",re.I)
 _LEFT = re.compile(r"you have (\d+) (attempts?|try|tries|chances?|life|lives|turns?) (?:left|remaining)([.!]?)",re.I)
 _REPLIES=re.compile(r"(?:view|show|see|load) (all )?([\d,]+) (more )?(repl(?:y|ies)|comments?)([.!]?)",re.I)
@@ -86,8 +87,8 @@ _DAYS=re.compile(
     r'(?:to|until) (?:the )?(?:item|order|product) is shipped([.!]?)',re.I)
 _ANON=re.compile(rf"{_PRODUCTS} shipped (?:by|via|with) (.+?) (?:are|will be) "
                  r"(?:delivered|shipped) anonymously([.!]?)",re.I)
-_DOWNLOAD=re.compile(rf'''You (?:can|will be able to) download {_PRODUCTS} from ["“]?(.+?)["”]? '''
-                     r"(?:at any time|anytime) after (?:the )?payment is confirmed([.!]?)",re.I)
+_DOWNLOAD=re.compile(rf'''You (?:can|will be able to) download {_PRODUCTS} from (?:your )?["“]?(.+?)["”]? '''
+                     r"(?:(at any time|anytime) )?after (?:the )?payment (?:is|has been) confirmed([.!]?)",re.I)
 _PLACE=r"(?:the )?([a-z]+(?: [a-z]+){0,2}?)"
 _TURN=rf"turn (left|right) at {_PLACE}"
 _ROUTE=re.compile(rf"follow the signs to {_PLACE}(?:,? (?:and |then ){_TURN})?([.!]?)",re.I)
@@ -113,6 +114,16 @@ _THINGS={"key","lost key","door","chest","treasure chest","gate","main gate","no
          "east gate","south gate","west gate","castle gate","map","book","letter","potion",
          "quest log","inventory","world map","settings","menu","journal","map screen","backpack",
          "equipment","skill tree","weapon","shield","sword","lever","switch","health potion"}
+_TARGETS={**{obj:TERMS[obj] for obj in _THINGS if obj in TERMS},
+          "chest":"宝箱", "locked chest":"上锁的宝箱", "supply crate":"补给箱",
+          "merchant":"商人", "shopkeeper":"店主","villager":"村民", "npc":"NPC",
+          "campfire":"营火", "altar":"祭坛", "portal":"传送门", "terminal":"终端"}
+_INTERACTION=re.compile(r"(interact with|talk to|speak to|loot|search|inspect|examine|pick up)"
+                        r" (?:the |a |an )?([a-z]+(?: [a-z]+){0,2})([.!]?)",re.I)
+_HOLD_ACTION=re.compile(r"(?:press and )?hold to ([a-z ]{2,40})([.!]?)",re.I)
+_HOLD_VERBS={"confirm","cancel","skip","skip cutscene","skip the cutscene","continue","start",
+             "interact","revive","open","close","attack","aim","sprint","jump","charge","use",
+             "pick up","unlock","craft","equip","delete","sell","buy","repair","reload","exit"}
 
 
 def _game_terms(source,text):
@@ -120,6 +131,10 @@ def _game_terms(source,text):
     if not text:
         return ""
     s=source.casefold()
+    if re.search(r"\b(?:treasure|locked|loot) chest\b|\b(?:loot|open|unlock|search|interact with) (?:the |a |this )?chest\b",s):
+        text=re.sub("胸膛|胸部|胸腔|箱子","宝箱",text)
+    if re.search(r"\b(?:send|copy|attach|print|download|payment|purchase)\b",s) and re.search(r"\breceipts?\b",s):
+        text=text.replace("收件副本","收据副本").replace("收条","收据")
     if "quest" in s:
         text=re.sub("寻访日志|探索日志|探险日志|寻求日志","任务日志",text)
     if "your inventory" in s or "inventory slot" in s:
@@ -142,6 +157,17 @@ def _duration(value,unit):
 
 def _command(text):
     """Only compose commands from known actions or concrete game objects."""
+    if m:=_INTERACTION.fullmatch(text):
+        action,thing,end=m.groups()
+        obj=_TARGETS.get(thing.lower())
+        if obj:
+            return {"interact with":"与"+obj+"互动","talk to":"与"+obj+"交谈","speak to":"与"+obj+"交谈",
+                    "loot":"搜刮"+obj, "search":"搜索"+obj, "inspect":"检查"+obj,
+                    "examine":"查看"+obj, "pick up":"拾取"+obj}[action.lower()]+end
+    if m:=_HOLD_ACTION.fullmatch(text):
+        verb=m[1].casefold()
+        if verb in _HOLD_VERBS and verb in TERMS:
+            return "长按"+TERMS[verb]+m[2]
     m=_COMMAND.fullmatch(text)
     if not m:
         return None
@@ -157,6 +183,14 @@ def _command(text):
 def _counter(text):
     # These change every second. Never put the new number into a previous
     # free-form translation; the order and number of literals may differ.
+    if m:=_TRADE.fullmatch(text):
+        action,count,item,price,currency,end=m.groups()
+        unit="颗宝石" if currency.lower().startswith("gem") else "枚金币"
+        amount=count+_OBJECTS[item.lower()]
+        cost=price+unit
+        phrase=("花费"+cost+"购买"+amount if action.lower()=="buy" else
+                "卖出"+amount+"，获得"+cost)
+        return ("确认" if end=="?" else "")+phrase+end
     if m:=_HOLD.fullmatch(text):
         key,n,unit,action,end=m.groups()
         target=action and (TERMS.get(action.lower()) or _command(action))
@@ -236,7 +270,9 @@ def _commerce(text):
     if m:=_ANON.fullmatch(text):
         return "通过"+re.sub(r"(?i) or ","或",m[1])+"寄送的商品将匿名配送"+m[2]
     if m:=_DOWNLOAD.fullmatch(text):
-        return "付款确认后，可随时在「"+TERMS.get(m[1].lower(),m[1])+"」下载商品"+m[2]
+        where=TERMS.get(m[1].lower())
+        if where or len(m[1].split())<=4:
+            return "付款确认后，可"+("随时" if m[2] else "")+"在「"+(where or m[1])+"」下载商品"+m[3]
 
 
 def _idiom(text):

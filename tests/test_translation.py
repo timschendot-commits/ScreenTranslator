@@ -52,6 +52,24 @@ class TranslationTests(unittest.TestCase):
         for source, target in TERMS.items():
             self.assertEqual(self.tr.lookup(source.upper()), target, source)
 
+    def test_game_actions_use_context_preserve_quantities_and_keys(self):
+        drafts={
+            "Press [E] to interact with the chest.":"按 [E] 与宝箱互动。",
+            "Hold to confirm":"长按确认",
+            "Hold to sprint.":"长按冲刺。",
+            "Sell 3 items for 250 coins?":"确认卖出3件物品，获得250枚金币？",
+            "Buy 2 potions for 1,400 gold.":"花费1,400枚金币购买2瓶药水。",
+            "Enemies defeated: 5/10":"已击败敌人：5/10",
+            "You can download this item from your purchase history after payment has been confirmed.":
+                "付款确认后，可在「购买记录」下载商品。",
+        }
+        for source,translation in drafts.items():
+            self.assertEqual(self.tr.lookup(source),translation,source)
+        for phrase in ("He held the box against his chest.","The company will hold to its promise.",
+                       "Sell 3 shares for 250 dollars?"):
+            self.assertIsNone(self.tr.lookup(phrase))
+        self.assertNotIn("宝箱",self.tr.translate(["He held the box against his chest."])[0])
+
     def test_landmark_and_destination_preserve_turn_order(self):
         self.assertEqual(self.tr.lookup("Follow the signs to the east gate and turn left at the bookstore."),
                          "沿路标前往东门，在书店处左转。")

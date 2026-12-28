@@ -34,8 +34,16 @@ def detections(rows):
             a="".join(word.casefold().split())
             b="".join(other[4].casefold().split())
             if not _contained(a,b):
-                continue
-            if (len(a),p)>(len(b),other[5]):
+                # A second pass can decode the very same strokes differently.
+                # Require coverage of both boxes, not just of the smaller word.
+                l,t,c,d=other[:4]
+                if (min(x+w,l+c)-max(x,l)<.84*max(w,c) or
+                        min(y+h,t+d)-max(y,t)<.74*max(h,d)):
+                    continue
+                prefer=(p,len(a))>(other[5],len(b))
+            else:
+                prefer=(len(a),p)>(len(b),other[5])
+            if prefer:
                 kept[i]=r
             new=False
             break

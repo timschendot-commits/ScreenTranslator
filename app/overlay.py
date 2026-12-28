@@ -715,12 +715,23 @@ class Overlay(Surface):
         # not cross-fade two copies. Keep fades for genuinely changed text.
         moved=set()
         moved_in=set()
+        settled_ink=set()
         if previous and not self._moving:
             incoming={k[4] for k in placed if k not in self._placed}
             for prior,group in self._placed.items():
-                if prior not in placed and prior[4] in incoming:
+                replacement=placed.get(prior)
+                if replacement is not None:
+                    # A neighbour can occupy the gap below an unchanged
+                    # source. Move its entire label and pointer together.
+                    if replacement is not group and [v[0] for v in replacement]!=[v[0] for v in group]:
+                        moved.update(_identity(v) for v in group)
+                        settled_ink.update(_identity(v) for v in replacement)
+                elif prior[4] in incoming:
                     moved.update(_identity(v) for v in group)
                     moved_in.add(prior[4])
+            if moved_in:
+                settled_ink.update(_identity(v) for k,g in placed.items()
+                                   if k not in self._placed and k[4] in moved_in for v in g)
         if self._memory:
             for old in tuple(self._memory):
                 if any(k[4]==old[4] and same_place(k,old) for k in placed):
@@ -729,7 +740,7 @@ class Overlay(Surface):
         self._placed=placed
         self._memory.update(placed)
         self._draw(rect,labels,animate=not self._moving and not restyle,reveal=reveal,
-                   moved=moved,settled_ink={_identity(v) for k,g in placed.items() if k[4] in moved_in for v in g})
+                   moved=moved,settled_ink=settled_ink)
         settled=self._moving
         self._moving=False
         self._last=key
